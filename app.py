@@ -1,7 +1,5 @@
-import tkinter as tk
-from tkinter import ttk, messagebox
+import streamlit as st
 import matplotlib.pyplot as plt
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -28,7 +26,7 @@ class FinancialEngine:
             
             # Flatten multi-index columns if they exist (common with multiple tickers)
             if isinstance(data.columns, pd.MultiIndex):
-                close_type = "Adj Close" if "Adj Close" in data.columns.levels else "Close"
+                close_type = "Adj Close" if "Adj Close" in data.columns.levels[0] else "Close"
                 data = data[close_type]
             else:
                 close_col = "Adj Close" if "Adj Close" in data.columns else "Close"
@@ -93,202 +91,147 @@ class FinancialEngine:
         return simulation_results
 
 # =====================================================================
-# 2. FRONTEND USER INTERFACE (Event-Driven Presentation Layer)
+# 2. FRONTEND USER INTERFACE (Streamlit Web Presentation Layer)
 # =====================================================================
-class PortfolioApp:
-    """
-    Handles user interaction windows, input configurations, error alerts,
-    and dynamically binds backend execution to integrated canvas objects.
-    """
-    def __init__(self, root):
-        self.root = root
-        self.root.title("OCR NEA: Multi-Asset Investment Suite")
-        self.root.geometry("1200x750")
-        self.root.minsize(1000, 600)
-        
-        # Configure layout frame components
-        self.setup_layout_frames()
-        self.build_input_controls()
-        self.initialize_blank_chart()
+st.set_page_config(page_title="OCR NEA: Multi-Asset Investment Suite", layout="wide")
+st.title("OCR NEA: Multi-Asset Investment Suite")
 
-    def setup_layout_frames(self):
-        """Creates left pane for user variables and right pane for graph output."""
-        # Left Panel (Inputs)
-        self.left_frame = ttk.LabelFrame(self.root, text=" Configuration Parameters ", padding=15)
-        self.left_frame.pack(side=tk.LEFT, fill=tk.Y, padx=10, pady=10)
-        
-        # Right Panel (Visual Display)
-        self.right_frame = ttk.Frame(self.root, padding=10)
-        self.right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+# Left Panel (Configuration Parameters in Sidebar)
+st.sidebar.header("Configuration Parameters")
+ticker_input = st.sidebar.text_input("Stock Tickers (comma separated):", value="AAPL, TSLA, SPY")
+weights_input = st.sidebar.text_input("Allocation Weights % (comma separated):", value="40, 30, 30")
+capital_input = st.sidebar.text_input("Initial Capital (£):", value="5000")
+start_date = st.sidebar.text_input("Start Date (YYYY-MM-DD):", value="2020-01-01")
+end_date = st.sidebar.text_input("End Date (YYYY-MM-DD):", value="2025-01-01")
 
-    def build_input_controls(self):
-        """Assembles interactive labels, text elements, and calculation triggers."""
-        # Tickers input row
-        ttk.Label(self.left_frame, text="Stock Tickers (comma separated):").pack(anchor=tk.W, pady=(5,0))
-        self.ticker_entry = ttk.Entry(self.left_frame, width=35)
-        self.ticker_entry.insert(0, "AAPL, TSLA, SPY")
-        self.ticker_entry.pack(anchor=tk.W, pady=(0,10))
-        
-        # Weights allocation row
-        ttk.Label(self.left_frame, text="Allocation Weights % (comma separated):").pack(anchor=tk.W, pady=(5,0))
-        self.weights_entry = ttk.Entry(self.left_frame, width=35)
-        self.weights_entry.insert(0, "40, 30, 30")
-        self.weights_entry.pack(anchor=tk.W, pady=(0,10))
-        
-        # Investment Principal row
-        ttk.Label(self.left_frame, text="Initial Capital (£):").pack(anchor=tk.W, pady=(5,0))
-        self.capital_entry = ttk.Entry(self.left_frame, width=35)
-        self.capital_entry.insert(0, "5000")
-        self.capital_entry.pack(anchor=tk.W, pady=(0,10))
-        
-        # Timeline boundaries rows
-        ttk.Label(self.left_frame, text="Start Date (YYYY-MM-DD):").pack(anchor=tk.W, pady=(5,0))
-        self.start_entry = ttk.Entry(self.left_frame, width=35)
-        self.start_entry.insert(0, "2020-01-01")
-        self.start_entry.pack(anchor=tk.W, pady=(0,10))
-        
-        ttk.Label(self.left_frame, text="End Date (YYYY-MM-DD):").pack(anchor=tk.W, pady=(5,0))
-        self.end_entry = ttk.Entry(self.left_frame, width=35)
-        self.end_entry.insert(0, "2025-01-01")
-        self.end_entry.pack(anchor=tk.W, pady=(0,15))
-        
-        # Calculation Activation Button
-        self.run_btn = ttk.Button(self.left_frame, text="⚡ Run Analysis Engine", command=self.execute_processing_pipeline)
-        self.run_btn.pack(fill=tk.X, pady=10)
-        
-        # Activity Terminal Logging Box inside the UI
-        ttk.Label(self.left_frame, text="System Log Output:").pack(anchor=tk.W, pady=(15,0))
-        self.log_text = tk.Text(self.left_frame, width=32, height=12, wrap=tk.WORD, font=("Courier", 9))
-        self.log_text.pack(fill=tk.BOTH, expand=True)
-        self.log_terminal("System ready. Input metrics and click Run.")
+run_btn = st.sidebar.button("⚡ Run Analysis Engine", type="primary", use_container_width=True)
 
-    def initialize_blank_chart(self):
-        """Pre-allocates the integrated canvas framework inside the right layout panel."""
-        self.fig, self.ax = plt.subplots(figsize=(8, 5))
-        self.ax.text(0.5, 0.5, "Awaiting Data Calculation Sequence...", ha='center', va='center', fontsize=12, color='gray')
-        self.canvas = FigureCanvasTkAgg(self.fig, master=self.right_frame)
-        self.canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
+# Activity Terminal Logging Box Placeholder in Sidebar
+st.sidebar.subheader("System Log Output:")
+log_box = st.sidebar.empty()
+logs = ["System ready. Input metrics and click Run."]
+log_box.code("\n\n".join(logs), language=None)
 
-    def log_terminal(self, message):
-        """Safely updates inner logging dashboard status display clear of main prompt block."""
-        self.log_text.insert(tk.END, message + "\n\n")
-        self.log_text.see(tk.END)
+def log_terminal(message):
+    logs.append(message)
+    log_box.code("\n\n".join(logs), language=None)
 
-    def execute_processing_pipeline(self):
-        """The critical linking function connecting user window input fields directly to calculations."""
-        # 1. Parse Window Input Fields
-        raw_tickers = self.ticker_entry.get().split(",")
-        tickers = [t.upper().strip() for t in raw_tickers if t.strip()]
-        
-        raw_weights = self.weights_entry.get().split(",")
-        
-        # Validation checks
-        if not tickers:
-            messagebox.showerror("Input Validation Error", "You must enter at least one valid ticker symbol.")
-            return
-        
-        try:
-            weights = [float(w.strip()) / 100.0 for w in raw_weights if w.strip()]
-            if len(weights) != len(tickers):
-                messagebox.showerror("Allocation Mismatch", f"You entered {len(tickers)} tickers but {len(weights)} weights.")
-                return
-            if not np.isclose(sum(weights), 1.0):
-                messagebox.showerror("Weight Error", f"Your portfolio total equals {sum(weights)*100:.1f}%. It must add up to exactly 100%.")
-                return
-            weight_vector = np.array(weights)
-        except ValueError:
-            messagebox.showerror("Input Error", "Weights must contain numbers only, separated by commas.")
-            return
+# Right Panel (Visual Display)
+if run_btn:
+    # 1. Parse Window Input Fields
+    raw_tickers = ticker_input.split(",")
+    tickers = [t.upper().strip() for t in raw_tickers if t.strip()]
+    raw_weights = weights_input.split(",")
 
-        try:
-            initial_money = float(self.capital_entry.get())
-            if initial_money <= 0:
-                raise ValueError
-        except ValueError:
-            messagebox.showerror("Input Error", "Initial Capital must be a positive number.")
-            return
+    # Validation checks
+    if not tickers:
+        st.error("**Input Validation Error:** You must enter at least one valid ticker symbol.")
+        st.stop()
 
-        start_date = self.start_entry.get().strip()
-        end_date = self.end_entry.get().strip()
-        try:
-            if datetime.strptime(start_date, "%Y-%m-%d") >= datetime.strptime(end_date, "%Y-%m-%d"):
-                messagebox.showerror("Timeline Error", "Start Date must fall chronologically before the End Date.")
-                return
-        except ValueError:
-            messagebox.showerror("Format Error", "Dates must conform strictly to YYYY-MM-DD formatting.")
-            return
+    try:
+        weights = [float(w.strip()) / 100.0 for w in raw_weights if w.strip()]
+        if len(weights) != len(tickers):
+            st.error(f"**Allocation Mismatch:** You entered {len(tickers)} tickers but {len(weights)} weights.")
+            st.stop()
+        if not np.isclose(sum(weights), 1.0):
+            st.error(f"**Weight Error:** Your portfolio total equals {sum(weights)*100:.1f}%. It must add up to exactly 100%.")
+            st.stop()
+        weight_vector = np.array(weights)
+    except ValueError:
+        st.error("**Input Error:** Weights must contain numbers only, separated by commas.")
+        st.stop()
 
-        # 2. Link directly to Background Engineering Logic via Parameters
-        self.log_terminal(f"Initiating remote query stream for: {tickers}...")
-        historical_data, log_info = FinancialEngine.fetch_portfolio_data(tickers, start_date, end_date)
-        self.log_terminal(log_info)
+    try:
+        initial_money = float(capital_input)
+        if initial_money <= 0:
+            raise ValueError
+    except ValueError:
+        st.error("**Input Error:** Initial Capital must be a positive number.")
+        st.stop()
 
-        if historical_data is None:
-            messagebox.showerror("Processing Abandoned", log_info)
-            return
+    start_str = start_date.strip()
+    end_str = end_date.strip()
+    try:
+        if datetime.strptime(start_str, "%Y-%m-%d") >= datetime.strptime(end_str, "%Y-%m-%d"):
+            st.error("**Timeline Error:** Start Date must fall chronologically before the End Date.")
+            st.stop()
+    except ValueError:
+        st.error("**Format Error:** Dates must conform strictly to YYYY-MM-DD formatting.")
+        st.stop()
 
-        # 3. Process historical configurations
-        normalized_prices = historical_data / historical_data.iloc[0]
-        portfolio_series = normalized_prices.dot(weight_vector) * initial_money
-        final_historical_value = portfolio_series.iloc[-1]
+    # 2. Link directly to Background Engineering Logic via Parameters
+    log_terminal(f"Initiating remote query stream for: {tickers}...")
+    with st.spinner("Downloading market data and executing Monte Carlo simulations..."):
+        historical_data, log_info = FinancialEngine.fetch_portfolio_data(tickers, start_str, end_str)
+    log_terminal(log_info)
 
-        self.log_terminal(f"📈 Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
+    if historical_data is None:
+        st.error(f"**Processing Abandoned:** {log_info}")
+        st.stop()
 
-        # 4. Trigger Advanced Forecast calculations
-        daily_asset_returns = historical_data.pct_change().dropna()
-        future_trading_days = 504
-        num_sims = 100
-        sim_paths = FinancialEngine.run_portfolio_monte_carlo(
-            final_value=final_historical_value,
-            daily_returns=daily_asset_returns,
-            weights=weight_vector,
-            future_days=future_trading_days,
-            num_simulations=num_sims
-        )
+    # 3. Process historical configurations
+    normalized_prices = historical_data / historical_data.iloc[0]
+    portfolio_series = normalized_prices.dot(weight_vector) * initial_money
+    final_historical_value = portfolio_series.iloc[-1]
 
-        # 5. Extract Stochastic Interval Zones
-        p5_worst = np.percentile(sim_paths, 5, axis=1)
-        p50_median = np.percentile(sim_paths, 50, axis=1)
-        p95_best = np.percentile(sim_paths, 95, axis=1)
+    log_terminal(f"📈 Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
 
-        # 6. Repaint embedded UI Matplotlib canvas with generated trends
-        self.ax.clear()
-        
-        # Plot Portfolio Past
-        self.ax.plot(portfolio_series.values, label="Historical Past Track", color="darkblue", lw=2)
-        
-        # Align timelines and sketch individual paths
-        time_axis_future = np.arange(len(portfolio_series), len(portfolio_series) + future_trading_days)
-        for sim in range(sim_paths.shape[1]):
-            self.ax.plot(time_axis_future, sim_paths[:, sim], alpha=0.08, lw=0.8, color="grey")
+    # 4. Trigger Advanced Forecast calculations
+    daily_asset_returns = historical_data.pct_change().dropna()
+    future_trading_days = 504
+    num_sims = 100
+    sim_paths = FinancialEngine.run_portfolio_monte_carlo(
+        final_value=final_historical_value,
+        daily_returns=daily_asset_returns,
+        weights=weight_vector,
+        future_days=future_trading_days,
+        num_simulations=num_sims
+    )
 
-        # Plot interval spreads
-        self.ax.plot(time_axis_future, p95_best, label="95th Percentile (Optimistic)", color="green", linestyle=":", lw=2)
-        self.ax.plot(time_axis_future, p50_median, label="50th Percentile (Median Expected)", color="orange", lw=2)
-        self.ax.plot(time_axis_future, p5_worst, label="5th Percentile (Pessimistic Risk)", color="crimson", linestyle=":", lw=2)
-        
-        self.ax.fill_between(time_axis_future, p5_worst, p95_best, color="orange", alpha=0.08, label="90% Confidence Spread")
-        self.ax.axvline(x=len(portfolio_series), color="black", linestyle="--", alpha=0.7, label="Cut-off timeline")
-        
-        # Final canvas dressing
-        ticker_weight_labels = ", ".join([f"{t}({w*100:.0f}%)" for t, w in zip(tickers, weight_vector)])
-        self.ax.set_title(f"Portfolio Simulation Suite [{ticker_weight_labels}]", fontsize=10, fontweight="bold")
-        self.ax.set_xlabel("Cumulative Trading Days Timeline")
-        self.ax.set_ylabel("Portfolio Value Valuation (£)")
-        self.ax.legend(loc="upper left", fontsize=8)
-        self.ax.grid(True, alpha=0.2)
-        
-        # Flush the buffer updates onto user layout panel
-        self.fig.tight_layout()
-        self.canvas.draw()
-        self.log_terminal("Simulation workspace render updated successfully.")
+    # 5. Extract Stochastic Interval Zones
+    p5_worst = np.percentile(sim_paths, 5, axis=1)
+    p50_median = np.percentile(sim_paths, 50, axis=1)
+    p95_best = np.percentile(sim_paths, 95, axis=1)
 
-# =====================================================================
-# 3. SYSTEM APPLICATION ENTRY POINT (Main Loop Activation)
-# =====================================================================
-if __name__ == "__main__":
-    # Create the root system window and pass it to our tracking framework
-    root_window = tk.Tk()
-    app = PortfolioApp(root_window)
-    # Engage event processing mainloop tracking system interactions
-    root_window.mainloop()
+    # Top Summary Metrics Row
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Cut-off Historical Value", f"£{final_historical_value:,.2f}")
+    m2.metric("95th Percentile (Optimistic)", f"£{p95_best[-1]:,.2f}")
+    m3.metric("50th Percentile (Median)", f"£{p50_median[-1]:,.2f}")
+    m4.metric("5th Percentile (Tail Risk)", f"£{p5_worst[-1]:,.2f}")
+
+    # 6. Build Matplotlib figure with exact original styling
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+
+    # Plot Portfolio Past
+    ax.plot(portfolio_series.values, label="Historical Past Track", color="darkblue", lw=2)
+
+    # Align timelines and sketch individual paths
+    time_axis_future = np.arange(len(portfolio_series), len(portfolio_series) + future_trading_days)
+    for sim in range(sim_paths.shape[1]):
+        ax.plot(time_axis_future, sim_paths[:, sim], alpha=0.08, lw=0.8, color="grey")
+
+    # Plot interval spreads
+    ax.plot(time_axis_future, p95_best, label="95th Percentile (Optimistic)", color="green", linestyle=":", lw=2)
+    ax.plot(time_axis_future, p50_median, label="50th Percentile (Median Expected)", color="orange", lw=2)
+Use code with caution.
+ax.plot(time_axis_future, p5_worst, label="5th Percentile (Pessimistic Risk)", color="crimson", linestyle=":", lw=2)
+ax.fill_between(time_axis_future, p5_worst, p95_best, color="orange", alpha=0.08, label="90% Confidence Spread")
+ax.axvline(x=len(portfolio_series), color="black", linestyle="--", alpha=0.7, label="Cut-off timeline")
+# Final canvas dressing
+ticker_weight_labels = ", ".join([f"{t}({w*100:.0f}%)" for t, w in zip(tickers, weight_vector)])
+ax.set_title(f"Portfolio Simulation Suite [{ticker_weight_labels}]", fontsize=11, fontweight="bold")
+ax.set_xlabel("Cumulative Trading Days Timeline")
+ax.set_ylabel("Portfolio Value Valuation (£)")
+ax.legend(loc="upper left", fontsize=8)
+ax.grid(True, alpha=0.2)
+fig.tight_layout()
+st.pyplot(fig)
+log_terminal("Simulation workspace render updated successfully.")
+else:
+# Blank initial state matching original UI
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.text(0.5, 0.5, "Awaiting Data Calculation Sequence...", ha="center", va="center", fontsize=12, color="gray")
+ax.set_xticks([])
+ax.set_yticks([])
+st.pyplot(fig)
