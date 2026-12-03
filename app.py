@@ -174,7 +174,7 @@ if run_btn:
     portfolio_series = normalized_prices.dot(weight_vector) * initial_money
     final_historical_value = portfolio_series.iloc[-1]
 
-    log_terminal(f"📈 Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
+    log_terminal(f" Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
 
     # 4. Trigger Advanced Forecast calculations
     daily_asset_returns = historical_data.pct_change().dropna()
@@ -214,7 +214,6 @@ if run_btn:
     # Plot interval spreads
     ax.plot(time_axis_future, p95_best, label="95th Percentile (Optimistic)", color="green", linestyle=":", lw=2)
     ax.plot(time_axis_future, p50_median, label="50th Percentile (Median Expected)", color="orange", lw=2)
-Use code with caution.
 ax.plot(time_axis_future, p5_worst, label="5th Percentile (Pessimistic Risk)", color="crimson", linestyle=":", lw=2)
 ax.fill_between(time_axis_future, p5_worst, p95_best, color="orange", alpha=0.08, label="90% Confidence Spread")
 ax.axvline(x=len(portfolio_series), color="black", linestyle="--", alpha=0.7, label="Cut-off timeline")
