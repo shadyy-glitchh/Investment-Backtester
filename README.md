@@ -1,7 +1,6 @@
 
 INVESTMENT BACKTESTER
 
-[Deploy Live Application via Replit](https://portfolio-forecast-lab--shadyyyyyy.replit.app/)
 
 Core Application Modules
 
