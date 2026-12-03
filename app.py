@@ -228,7 +228,7 @@ fig.tight_layout()
 st.pyplot(fig)
 log_terminal("Simulation workspace render updated successfully.")
 else:
-# Blank initial state matching original UI
+    # Blank initial state matching original UI
     fig, ax = plt.subplots(figsize=(10, 5))
     ax.text(0.5, 0.5, "Awaiting Data Calculation Sequence...", ha="center", va="center", fontsize=12, color="gray")
     ax.set_xticks([])
