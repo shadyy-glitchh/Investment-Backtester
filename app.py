@@ -44,7 +44,7 @@ class FinancialEngine:
                     return None, f"Asset '{ticker}' has no data available in this range."
                 
                 if first_valid_idx > pd.to_datetime(start):
-                    log_messages.append(f"⚠️ {ticker} went public late. Truncating start to {first_valid_idx.strftime('%Y-%m-%d')}.")
+                    log_messages.append(f"{ticker} went public late. Truncating start to {first_valid_idx.strftime('%Y-%m-%d')}.")
                     if adjusted_start is None or first_valid_idx > adjusted_start:
                         adjusted_start = first_valid_idx
                         
@@ -52,7 +52,7 @@ class FinancialEngine:
                 data = data.loc[adjusted_start:]
                 status_msg = "\n".join(log_messages)
             else:
-                status_msg = "✅ Historical data successfully downloaded and aligned."
+                status_msg = "Historical data successfully downloaded and aligned."
                 
             data = data.dropna()
             if data.empty:
@@ -104,7 +104,7 @@ capital_input = st.sidebar.text_input("Initial Capital (£):", value="5000")
 start_date = st.sidebar.text_input("Start Date (YYYY-MM-DD):", value="2020-01-01")
 end_date = st.sidebar.text_input("End Date (YYYY-MM-DD):", value="2025-01-01")
 
-run_btn = st.sidebar.button("⚡ Run Analysis Engine", type="primary", use_container_width=True)
+run_btn = st.sidebar.button("Run Analysis Engine", type="primary", use_container_width=True)
 
 # Activity Terminal Logging Box Placeholder in Sidebar
 st.sidebar.subheader("System Log Output:")
@@ -174,7 +174,7 @@ if run_btn:
     portfolio_series = normalized_prices.dot(weight_vector) * initial_money
     final_historical_value = portfolio_series.iloc[-1]
 
-    log_terminal(f" Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
+    log_terminal(f"📈 Backtest Completed:\nValue on Cut-off: £{final_historical_value:,.2f}")
 
     # 4. Trigger Advanced Forecast calculations
     daily_asset_returns = historical_data.pct_change().dropna()
@@ -214,23 +214,29 @@ if run_btn:
     # Plot interval spreads
     ax.plot(time_axis_future, p95_best, label="95th Percentile (Optimistic)", color="green", linestyle=":", lw=2)
     ax.plot(time_axis_future, p50_median, label="50th Percentile (Median Expected)", color="orange", lw=2)
-ax.plot(time_axis_future, p5_worst, label="5th Percentile (Pessimistic Risk)", color="crimson", linestyle=":", lw=2)
-ax.fill_between(time_axis_future, p5_worst, p95_best, color="orange", alpha=0.08, label="90% Confidence Spread")
-ax.axvline(x=len(portfolio_series), color="black", linestyle="--", alpha=0.7, label="Cut-off timeline")
-# Final canvas dressing
-ticker_weight_labels = ", ".join([f"{t}({w*100:.0f}%)" for t, w in zip(tickers, weight_vector)])
-ax.set_title(f"Portfolio Simulation Suite [{ticker_weight_labels}]", fontsize=11, fontweight="bold")
-ax.set_xlabel("Cumulative Trading Days Timeline")
-ax.set_ylabel("Portfolio Value Valuation (£)")
-ax.legend(loc="upper left", fontsize=8)
-ax.grid(True, alpha=0.2)
-fig.tight_layout()
-st.pyplot(fig)
-log_terminal("Simulation workspace render updated successfully.")
+    ax.plot(time_axis_future, p5_worst, label="5th Percentile (Pessimistic Risk)", color="crimson", linestyle=":", lw=2)
+
+    ax.fill_between(time_axis_future, p5_worst, p95_best, color="orange", alpha=0.08, label="90% Confidence Spread")
+    ax.axvline(x=len(portfolio_series), color="black", linestyle="--", alpha=0.7, label="Cut-off timeline")
+
+    # Final canvas dressing
+    ticker_weight_labels = ", ".join([f"{t}({w*100:.0f}%)" for t, w in zip(tickers, weight_vector)])
+    ax.set_title(f"Portfolio Simulation Suite [{ticker_weight_labels}]", fontsize=11, fontweight="bold")
+    ax.set_xlabel("Cumulative Trading Days Timeline")
+    ax.set_ylabel("Portfolio Value Valuation (£)")
+    ax.legend(loc="upper left", fontsize=8)
+    ax.grid(True, alpha=0.2)
+
+    fig.tight_layout()
+    st.pyplot(fig)
+    log_terminal("Simulation workspace render updated successfully.")
+
 else:
     # Blank initial state matching original UI
     fig, ax = plt.subplots(figsize=(10, 5))
-    ax.text(0.5, 0.5, "Awaiting Data Calculation Sequence...", ha="center", va="center", fontsize=12, color="gray")
+    ax.text(0.5, 0.5, "Awaiting Data   6 Calculation Sequence...", ha="center", va="center", fontsize=12, color="gray")
     ax.set_xticks([])
     ax.set_yticks([])
     st.pyplot(fig)
+
+
